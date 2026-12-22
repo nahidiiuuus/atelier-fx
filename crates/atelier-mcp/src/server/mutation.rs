@@ -68,6 +68,13 @@ impl Atelier {
             Ok(transaction) => transaction,
             Err(error) => return Ok(res(Err(error))),
         };
+        if tool == ToolName::DocAttachPart
+            && let Some(part_id) = args.get("part_doc_id").and_then(Value::as_str)
+            && atelier_studio::DocumentId::is_valid(part_id)
+            && let Err(error) = transaction.stage_readonly(part_id)
+        {
+            return Ok(res(Err(error)));
+        }
         let staged = self.with_dispatch_studio(transaction.studio().clone());
         let mut result = staged.invoke(tool, args.clone())?;
         if is_error_result(&result) {
@@ -253,11 +260,17 @@ pub(super) fn target_argument(tool: ToolName, args: &Value) -> &'static str {
 /// cache them and guard the next write.
 fn result_document_target(tool: ToolName, args: &Value, result: &CallToolResult) -> Option<String> {
     match tool {
-        ToolName::ListDocs | ToolName::ToolHelp => None,
-        ToolName::DocNew | ToolName::DocApply => result_json(result)?
-            .get("doc_id")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
+        ToolName::ListDocs
+        | ToolName::ToolHelp
+        | ToolName::VfxAudit
+        | ToolName::VfxPresets
+        | ToolName::RigAudit => None,
+        ToolName::DocNew | ToolName::DocApply | ToolName::VfxBuild | ToolName::RigBuild => {
+            result_json(result)?
+                .get("doc_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        }
         _ => args
             .get(target_argument(tool, args))
             .and_then(Value::as_str)
@@ -266,10 +279,10 @@ fn result_document_target(tool: ToolName, args: &Value, result: &CallToolResult)
 }
 
 /// Resolve the document generation to stage before a mutating handler runs.
-/// `doc_new` deliberately has no target yet; palette generation uses
-/// `set_doc` instead of the usual `doc_id`.
+/// `doc_new`, `vfx_build`, and `rig_build` deliberately have no target yet;
+/// palette generation uses `set_doc` instead of the usual `doc_id`.
 pub(super) fn mutation_target(tool: ToolName, args: &Value) -> Result<Option<String>, String> {
-    if tool == ToolName::DocNew {
+    if matches!(tool, ToolName::DocNew | ToolName::VfxBuild | ToolName::RigBuild) {
         return Ok(None);
     }
     let raw = args.get(target_argument(tool, args));

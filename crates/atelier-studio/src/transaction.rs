@@ -64,6 +64,23 @@ impl StoreTransaction {
         self.studio.drawing_edits(id)
     }
 
+    /// Stage an additional existing document for read-only access inside this
+    /// transaction without changing the commit target.
+    pub fn stage_readonly(&self, id: &str) -> Result<(), String> {
+        if !Studio::valid_id(id) {
+            return Err(format!("invalid document id '{id}'"));
+        }
+        let dest = self.stage_root.join(id);
+        if dest.exists() {
+            return Ok(());
+        }
+        let source = self.live_docs_dir.join(id);
+        if !directory_state(&source, "live document")? {
+            return Err(format!("no document '{id}'"));
+        }
+        stage_tree(&source, &dest, true)
+    }
+
     /// Atomically publish `id` after a successful handler and journal write.
     ///
     /// Existing→existing exchanges a complete document state. Missing→present

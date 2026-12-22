@@ -200,7 +200,7 @@ const FIRE_SLASH_JSON: &str = r##"{
       "during": ["sweep", "fade", "dissipate"],
       "ramp": "smoke",
       "role": "smoke",
-      "emit": { "mode": "stream", "count": 7, "from": { "area": "ring", "r": 12.0 } },
+      "emit": { "mode": "stream", "count": 5, "from": { "area": "circle", "at": [4.0, -4.0], "r": 7.0 } },
       "velocity": { "speed": [0.25, 0.65], "angle": -90.0, "spread": 50.0 },
       "drag": 0.12,
       "life": [4.0, 7.0],
@@ -350,18 +350,28 @@ const CAMPFIRE_JSON: &str = r##"{
   "phases": [
     { "name": "burn", "ticks": 12 }
   ],
-  "order": ["logs", "flames", "embers"],
+  "order": ["logs_a", "logs_b", "flames", "embers"],
   "outputs": { "emissive": ["flames", "embers"] },
   "layers": [
     {
-      "id": "logs",
+      "id": "logs_a",
       "kind": "shape",
       "ramp": "coals",
       "role": "body",
       "at": [0.0, -4.0],
-      "value": 0.72,
+      "value": 0.65,
       "value_mode": "radial",
-      "shape": { "sdf": "capsule", "a": [-9.0, 0.0], "b": [9.0, 0.0], "r": 2.6 }
+      "shape": { "sdf": "capsule", "a": [-9.0, 0.0], "b": [9.0, 0.0], "r": 2.4, "rotate": 15.0 }
+    },
+    {
+      "id": "logs_b",
+      "kind": "shape",
+      "ramp": "coals",
+      "role": "body",
+      "at": [0.0, -4.0],
+      "value": 0.78,
+      "value_mode": "radial",
+      "shape": { "sdf": "capsule", "a": [-9.0, 0.0], "b": [9.0, 0.0], "r": 2.4, "rotate": -15.0 }
     },
     {
       "id": "flames",

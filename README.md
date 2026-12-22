@@ -68,6 +68,7 @@ Open `train.gif` to watch the loop, edit `train.recipe` in your text editor, or 
 
 - **Pair with an agent.** [Connect your editor over MCP](docs/running.md#agent-skills) and run `atelier preview train --watch`. Ask the agent to turn the sunset into moonlight while keeping the train on schedule.
 - **Build for a game.** Use [Atelier 0.5.0](docs/assets.md) to check builds, assemble characters, pack texture atlases and [generate Tiled maps](docs/assets.md#paint-a-level-with-connected-tiles). Explore [VS Code](integrations/vscode/README.md), [Godot](integrations/godot/README.md), [Unity](integrations/unity/README.md), [Bevy](integrations/bevy/README.md) and [TypeScript](integrations/typescript/README.md).
+- **Procedural VFX & skeletal rigs (`atelier-fx`).** Author declarative `.vfx.json` effects (22 deterministic craft checks, emissive strips, review sheets) and `.rig.json` 2D hierarchical rigs (`RotSprite`, secondary motion, socket inheritance) via CLI, MCP (35 tools), and `atelier.toml`. See [docs/vfx-and-rig.md](docs/vfx-and-rig.md).
 - **Share your work.** Post a GIF and its recipe in [Show and Tell](https://github.com/marmikshah/atelier/discussions/categories/show-and-tell) so others can remix it.
 
 Atelier’s code was written by AI under human direction and hasn’t had line-by-line human review. Work on copies of important artwork. [Storage and backups](docs/running.md#document-storage-and-recovery)

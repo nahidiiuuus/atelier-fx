@@ -59,9 +59,11 @@ mod init;
 mod library;
 mod quick;
 mod replay;
+mod rig;
 mod service;
 mod skills;
 mod uninstall;
+mod vfx;
 mod watch;
 
 const HELP: &str = "atelier — offline, headless pixel-art editing through a CLI and MCP server.
@@ -78,6 +80,10 @@ START HERE:
 ASSETS:
     atelier check [--strict] [--json]  validate project exports and budgets
     atelier build [--watch] [--json]   build game assets from atelier.toml
+    atelier vfx <build|audit|presets|init>
+                                       procedural pixel-art VFX engine and 22-rule auditor
+    atelier rig <build|audit|presets|init>
+                                       2D hierarchical skeletal rig engine with RotSprite
     atelier diff BEFORE AFTER          compare renders, timing and frame counts
     atelier tiles INPUT --out STEM    create connected terrain and a Tiled map
     atelier pack INPUT... --out STEM   create texture atlases and a JSON index
@@ -218,6 +224,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("check" | "build" | "diff" | "pack" | "tiles" | "import") => {
             std::process::exit(assets::run(&args).await)
         }
+        Some("vfx") => std::process::exit(vfx::run(&args[2..])),
+        Some("rig") => std::process::exit(rig::run(&args[2..])),
         Some("list") => std::process::exit(library::run_list(&args[2..])),
         Some("library") => std::process::exit(library::run(&args[2..]).await),
         // The CLI front door: one tool call, in-process, through dispatch.

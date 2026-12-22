@@ -84,11 +84,46 @@ struct Render {
     id: String,
 }
 
+fn compile_special_json(source: &Path, text: &str) -> Result<Option<Document>, String> {
+    let fname = source
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if fname.ends_with(".vfx.json") {
+        let spec = atelier_vfx::parse_vfx_json(text)?;
+        let built = atelier_vfx::build_vfx(&spec)?;
+        return Ok(Some(built.rendered.to_document()?));
+    }
+    if fname.ends_with(".rig.json") {
+        let spec = atelier_rig::parse_rig_json(text)?;
+        let built = atelier_rig::build_rig(&spec)?;
+        return Ok(Some(built.rendered.to_document()?));
+    }
+    if extension(source) == "json"
+        && let Ok(Value::Object(obj)) = serde_json::from_str::<Value>(text)
+    {
+        if obj.contains_key("phases") && obj.contains_key("layers") {
+            let spec = atelier_vfx::parse_vfx_json(text)?;
+            let built = atelier_vfx::build_vfx(&spec)?;
+            return Ok(Some(built.rendered.to_document()?));
+        }
+        if obj.contains_key("bones") && obj.contains_key("parts") && obj.contains_key("animations") {
+            let spec = atelier_rig::parse_rig_json(text)?;
+            let built = atelier_rig::build_rig(&spec)?;
+            return Ok(Some(built.rendered.to_document()?));
+        }
+    }
+    Ok(None)
+}
+
 impl Render {
     async fn new(source: &Path, text: &str) -> Result<Self, String> {
         let home = tempfile::tempdir().map_err(|e| e.to_string())?;
         let studio = Studio::with_home(home.path().to_path_buf());
-        let id = if extension(source) == "json" {
+        let id = if let Some(mut doc) = compile_special_json(source, text)? {
+            studio.save_new_document(&mut doc)?
+        } else if extension(source) == "json" {
             let pass =
                 serde_json::from_str(text).map_err(|e| format!("invalid editing pass: {e}"))?;
             let result = Atelier::with_studio(studio.clone())

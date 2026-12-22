@@ -509,6 +509,58 @@ impl Studio {
         Ok(out)
     }
 
+    /// Persist a pre-built `Document` under a freshly allocated UUIDv4 id.
+    pub fn save_new_document(&self, doc: &mut Document) -> Result<String, String> {
+        let (id, dir) = {
+            let mut created = None;
+            for _ in 0..32 {
+                let id = DocumentId::new_v4();
+                let dir = self.doc_dir(id.as_str());
+                match fs::create_dir(&dir) {
+                    Ok(()) => {
+                        created = Some((id, dir));
+                        break;
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => return Err(error.to_string()),
+                }
+            }
+            created.ok_or("could not generate a unique document id after 32 attempts")?
+        };
+        if let Err(error) = doc
+            .save(&dir)
+            .and_then(|()| {
+                fs::write(dir.join(JOURNAL_FILE), b"").map_err(|e| e.to_string())
+            })
+            .and_then(|()| self.set_document_revision(id.as_str(), 0))
+        {
+            let _ = fs::remove_dir_all(&dir);
+            return Err(error);
+        }
+        Ok(id.as_str().to_owned())
+    }
+
+    /// Composite `part_doc_id` onto `doc_id` using socket/event/canvas-expansion options.
+    pub fn doc_attach_part(
+        &self,
+        doc_id: &str,
+        part_doc_id: &str,
+        tag: Option<&str>,
+        socket: Option<&str>,
+        offset: [i32; 2],
+        opts: atelier_core::document::AttachOptions,
+    ) -> Result<Value, String> {
+        let base_dir = self.existing_doc_dir(doc_id)?;
+        let part_dir = self.existing_doc_dir(part_doc_id)?;
+        let mut base = Document::load(&base_dir)?;
+        let part = Document::load(&part_dir)?;
+        base.attach_part_ex(&part, tag, socket, offset, opts)?;
+        base.save(&base_dir)?;
+        let mut out = base.structure();
+        out["doc_id"] = json!(doc_id);
+        Ok(out)
+    }
+
     pub fn doc_info(&self, id: &str) -> Result<Value, String> {
         let dir = self.existing_doc_dir(id)?;
         let doc = AnalysisDocument::load_structure(&dir)?;

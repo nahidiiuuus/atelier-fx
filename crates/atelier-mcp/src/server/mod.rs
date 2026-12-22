@@ -165,6 +165,7 @@ const fn supports_expected_revision(tool: ToolName) -> bool {
         tool,
         ToolName::DeleteDoc
             | ToolName::DocApply
+            | ToolName::DocAttachPart
             | ToolName::DocAddTag
             | ToolName::DocCheckpoint
             | ToolName::DocDitherRamp
@@ -350,6 +351,9 @@ fn tool_annotations(tool: ToolName) -> ToolAnnotations {
             | ToolName::DocAnimAudit
             | ToolName::DocCritique
             | ToolName::DocContactSheet
+            | ToolName::RigAudit
+            | ToolName::VfxAudit
+            | ToolName::VfxPresets
     );
     let open_world = matches!(
         tool,
@@ -457,6 +461,7 @@ fn log_call(
 mod tools_doc;
 mod tools_draw;
 mod tools_export;
+mod tools_fx;
 mod tools_read;
 
 // --- server ----------------------------------------------------------------
@@ -536,7 +541,11 @@ impl Atelier {
     /// `tools_read`, `tools_export`) merged into one. An associated fn, not a
     /// method — the registry builds without a `Studio` on disk behind it.
     fn tool_router() -> ToolRouter<Self> {
-        Self::doc_router() + Self::draw_router() + Self::read_router() + Self::export_router()
+        Self::doc_router()
+            + Self::draw_router()
+            + Self::read_router()
+            + Self::export_router()
+            + Self::fx_router()
     }
 
     fn advertised_tools(&self) -> Vec<Tool> {
@@ -761,7 +770,7 @@ impl Atelier {
         let Some(object) = args.as_object_mut() else {
             return Ok(());
         };
-        for key in ["doc_id", "set_doc"] {
+        for key in ["doc_id", "part_doc_id", "set_doc"] {
             if let Some(Value::String(given)) = object.get(key)
                 && let Some(full) = self.studio().expand_id_prefix(given)?
             {
@@ -788,6 +797,7 @@ impl Atelier {
         }
         Ok(match tool {
             ToolName::DocApply => call!(DocApply, doc_apply),
+            ToolName::DocAttachPart => call!(DocAttachPart, doc_attach_part),
             ToolName::ToolHelp => call!(ToolHelp, tool_help),
             ToolName::DocNew => call!(DocNew, doc_new),
             ToolName::ListDocs => call!(ListDocs, list_docs),
@@ -816,6 +826,11 @@ impl Atelier {
             ToolName::DocRef => call!(DocRefOp, doc_ref),
             ToolName::DocExport => call!(DocExport, doc_export),
             ToolName::DocFont => call!(DocFont, doc_font),
+            ToolName::VfxPresets => call!(VfxPresets, vfx_presets),
+            ToolName::VfxBuild => call!(VfxBuild, vfx_build),
+            ToolName::VfxAudit => call!(VfxAudit, vfx_audit),
+            ToolName::RigBuild => call!(RigBuild, rig_build),
+            ToolName::RigAudit => call!(RigAudit, rig_audit),
         })
     }
 }

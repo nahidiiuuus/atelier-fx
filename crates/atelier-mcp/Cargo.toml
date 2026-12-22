@@ -11,6 +11,8 @@ publish.workspace = true
 
 [dependencies]
 atelier-core.workspace = true
+atelier-vfx.workspace = true
+atelier-rig.workspace = true
 base64.workspace = true
 atelier-studio.workspace = true
 rmcp.workspace = true

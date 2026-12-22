@@ -622,6 +622,52 @@ pub(crate) struct DocPaintGrid {
     pub(crate) replace: Option<bool>,
 }
 
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct VfxBuild {
+    pub(crate) preset: Option<String>,
+    pub(crate) spec: Option<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct VfxAudit {
+    pub(crate) preset: Option<String>,
+    pub(crate) spec: Option<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct VfxPresets {}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RigBuild {
+    pub(crate) preset: Option<String>,
+    pub(crate) spec: Option<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RigAudit {
+    pub(crate) preset: Option<String>,
+    pub(crate) spec: Option<Value>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DocAttachPart {
+    pub(crate) doc_id: DocumentId,
+    pub(crate) part_doc_id: DocumentId,
+    pub(crate) tag: Option<String>,
+    pub(crate) socket: Option<String>,
+    pub(crate) offset: Option<[i32; 2]>,
+    pub(crate) expand: Option<bool>,
+    pub(crate) start_frame: Option<usize>,
+    pub(crate) on_event: Option<String>,
+    pub(crate) sync_timeline: Option<bool>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

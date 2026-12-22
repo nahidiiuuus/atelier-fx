@@ -86,7 +86,7 @@ fn the_tool_registry_and_dispatch_have_the_same_surface() {
 
 #[test]
 fn advertised_tool_definitions_fit_the_context_budget() {
-    const MAX_TOOL_DEFINITION_BYTES: usize = 34 * 1024;
+    const MAX_TOOL_DEFINITION_BYTES: usize = 40 * 1024;
     let bytes = serde_json::to_vec(&Atelier::registry_tools()).unwrap();
     assert!(
         bytes.len() <= MAX_TOOL_DEFINITION_BYTES,
@@ -128,6 +128,7 @@ fn exactly_existing_document_mutations_advertise_revision_guards() {
             "delete_doc",
             "doc_add_tag",
             "doc_apply",
+            "doc_attach_part",
             "doc_checkpoint",
             "doc_dither_ramp",
             "doc_draw",
@@ -249,9 +250,9 @@ fn the_registry_lists_without_a_studio() {
     // `atelier tools` lists the registry only; building a `Studio` for it
     // used to create ~/.atelier/documents as a side effect of `--help`-level
     // work. The router is an associated fn, so nothing here touches disk.
-    assert_eq!(Atelier::registry_tools().len(), 29);
-    assert!(tools_text().starts_with("atelier tools — 29 tools\n"));
-    assert!(tools_markdown().contains("**29** tools"));
+    assert_eq!(Atelier::registry_tools().len(), 35);
+    assert!(tools_text().starts_with("atelier tools — 35 tools\n"));
+    assert!(tools_markdown().contains("**35** tools"));
 }
 
 #[test]
@@ -1761,3 +1762,90 @@ async fn ab_gate_motion_and_craft_primitives_cut_tokens_over_3x_with_clean_anim_
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn vfx_rig_and_doc_attach_part_work_end_to_end() {
+    let atelier = temp_atelier("vfx-rig-attach");
+
+    let presets_res = atelier
+        .dispatch(ToolName::VfxPresets, json!({}), "test")
+        .await
+        .unwrap();
+    assert!(!is_error_result(&presets_res));
+    let presets = result_json(&presets_res).unwrap();
+    assert!(
+        presets["vfx_presets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "fire_slash")
+    );
+    assert!(
+        presets["rig_presets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "fire_knight")
+    );
+
+    let vfx_audit_res = atelier
+        .dispatch(ToolName::VfxAudit, json!({"preset": "fire_slash"}), "test")
+        .await
+        .unwrap();
+    assert!(!is_error_result(&vfx_audit_res));
+    assert_eq!(result_json(&vfx_audit_res).unwrap()["ok"], true);
+
+    let rig_audit_res = atelier
+        .dispatch(ToolName::RigAudit, json!({"preset": "fire_knight"}), "test")
+        .await
+        .unwrap();
+    assert!(!is_error_result(&rig_audit_res));
+    assert_eq!(result_json(&rig_audit_res).unwrap()["ok"], true);
+
+    let vfx_res = atelier
+        .dispatch(ToolName::VfxBuild, json!({"preset": "fire_slash"}), "test")
+        .await
+        .unwrap();
+    assert!(!is_error_result(&vfx_res), "{vfx_res:?}");
+    let vfx_json = result_json(&vfx_res).unwrap();
+    let vfx_id = vfx_json["doc_id"].as_str().unwrap().to_owned();
+    assert_eq!(vfx_json["audit"]["ok"], true);
+    assert!(vfx_res.content.iter().any(|c| c.as_image().is_some()));
+
+    let rig_res = atelier
+        .dispatch(ToolName::RigBuild, json!({"preset": "fire_knight"}), "test")
+        .await
+        .unwrap();
+    assert!(!is_error_result(&rig_res), "{rig_res:?}");
+    let rig_json = result_json(&rig_res).unwrap();
+    let rig_id = rig_json["doc_id"].as_str().unwrap().to_owned();
+    assert_eq!(rig_json["audit"]["ok"], true);
+    assert!(rig_res.content.iter().any(|c| c.as_image().is_some()));
+
+    let attach_res = atelier
+        .dispatch(
+            ToolName::DocAttachPart,
+            json!({
+                "doc_id": rig_id,
+                "part_doc_id": vfx_id,
+                "socket": "blade_tip",
+                "expand": true,
+                "on_event": "hit",
+                "sync_timeline": true
+            }),
+            "test",
+        )
+        .await
+        .unwrap();
+    assert!(!is_error_result(&attach_res), "{attach_res:?}");
+    let attached = result_json(&attach_res).unwrap();
+    assert!(
+        attached["w"].as_u64().unwrap() > 32 || attached["h"].as_u64().unwrap() > 32,
+        "expected canvas expansion for 48x48 VFX on 32x32 rig: {attached}"
+    );
+    assert!(
+        attached["frames"].as_array().unwrap().len() > 16,
+        "expected timeline subdivision when syncing 14-tick VFX onto rig attack: {attached}"
+    );
+}
+

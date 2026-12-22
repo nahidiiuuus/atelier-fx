@@ -232,6 +232,7 @@ const FIRE_KNIGHT_JSON: &str = r##"{
     },
     "attack": {
       "fps": 12,
+      "frame_ms": 120,
       "frames": 6,
       "loop": false,
       "boxes": { "body": [11, 8, 10, 22] },

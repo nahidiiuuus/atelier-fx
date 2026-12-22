@@ -929,11 +929,26 @@ pub(crate) fn scale_nn(img: &image::RgbaImage, scale: u32) -> Result<image::Rgba
 }
 
 /// Encode an RGBA image to in-memory PNG bytes.
-pub(crate) fn encode_png(img: &image::RgbaImage) -> Result<Vec<u8>, String> {
+pub fn encode_png(img: &image::RgbaImage) -> Result<Vec<u8>, String> {
     let mut buf = std::io::Cursor::new(Vec::new());
     img.write_to(&mut buf, image::ImageFormat::Png)
         .map_err(|e| e.to_string())?;
     Ok(buf.into_inner())
+}
+
+/// Encode an RGBA image scaled by an integer nearest-neighbor factor to PNG bytes.
+pub fn encode_png_scaled(img: &image::RgbaImage, scale: u32) -> Result<Vec<u8>, String> {
+    let s = scale.clamp(1, 8);
+    if s == 1 {
+        return encode_png(img);
+    }
+    let (w, h) = atelier_core::raster::checked_rgba_dimensions(
+        "PNG",
+        u64::from(img.width()) * u64::from(s),
+        u64::from(img.height()) * u64::from(s),
+    )?;
+    let resized = image::imageops::resize(img, w, h, image::imageops::FilterType::Nearest);
+    encode_png(&resized)
 }
 
 /// PNG is the inline format. Reuse it for PNG files and honour other supported

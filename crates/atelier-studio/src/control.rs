@@ -234,6 +234,7 @@ parsed_control_enum! {
         DocAddTag => "doc_add_tag",
         DocAnimAudit => "doc_anim_audit",
         DocApply => "doc_apply",
+        DocAttachPart => "doc_attach_part",
         DocCheckpoint => "doc_checkpoint",
         DocComponents => "doc_components",
         DocContactSheet => "doc_contact_sheet",
@@ -258,7 +259,12 @@ parsed_control_enum! {
         DocSeamReport => "doc_seam_report",
         DocSilhouette => "doc_silhouette",
         ListDocs => "list_docs",
-        ToolHelp => "tool_help"
+        RigAudit => "rig_audit",
+        RigBuild => "rig_build",
+        ToolHelp => "tool_help",
+        VfxAudit => "vfx_audit",
+        VfxBuild => "vfx_build",
+        VfxPresets => "vfx_presets"
     }
 }
 
@@ -277,9 +283,13 @@ impl ToolName {
             | Self::DocSeamReport
             | Self::DocContactSheet
             | Self::ListDocs
-            | Self::DocExport => true,
+            | Self::DocExport
+            | Self::RigAudit
+            | Self::VfxAudit
+            | Self::VfxPresets => true,
             Self::DeleteDoc
             | Self::DocApply
+            | Self::DocAttachPart
             | Self::DocAddTag
             | Self::DocCheckpoint
             | Self::DocDitherRamp
@@ -293,7 +303,9 @@ impl ToolName {
             | Self::DocPalette
             | Self::DocRef
             | Self::DocRegion
-            | Self::DocRescale => false,
+            | Self::DocRescale
+            | Self::RigBuild
+            | Self::VfxBuild => false,
         }
     }
 
@@ -313,6 +325,7 @@ impl ToolName {
             | Self::DocRescale => true,
             Self::DeleteDoc
             | Self::DocApply
+            | Self::DocAttachPart
             | Self::DocAnimAudit
             | Self::DocCheckpoint
             | Self::DocComponents
@@ -327,7 +340,12 @@ impl ToolName {
             | Self::DocSeamReport
             | Self::DocSilhouette
             | Self::ListDocs
-            | Self::ToolHelp => false,
+            | Self::RigAudit
+            | Self::RigBuild
+            | Self::ToolHelp
+            | Self::VfxAudit
+            | Self::VfxBuild
+            | Self::VfxPresets => false,
         }
     }
 }

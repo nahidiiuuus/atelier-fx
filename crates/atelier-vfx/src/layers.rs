@@ -251,7 +251,12 @@ fn render_field(
             let cy = py as f32 + 0.5 - origin[1] - at[1];
 
             let mask_val = if let Some(mask) = spec.mask.as_ref() {
-                let (d, s) = shape_sdf(mask, u, cx, cy);
+                let up = if flow[1] <= -0.6 {
+                    (-cy / 14.0).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let (d, s) = shape_sdf(mask, u, cx * (1.0 + up * 1.35), cy);
                 if d > 0.5 {
                     continue;
                 }
@@ -259,7 +264,8 @@ fn render_field(
                 // Keep fire hottest near base if flowing upward.
                 let heat = if flow[1] < -0.2 {
                     let y_norm = ((cy + 12.0) / 22.0).clamp(0.0, 1.0);
-                    (inside * (1.0 - falloff) + s * falloff * 0.75 + y_norm * 0.45).clamp(0.0, 1.2)
+                    (inside * (1.0 - falloff) + s * falloff * 0.75 + y_norm * 0.45 - up * 0.38)
+                        .clamp(0.0, 1.2)
                 } else {
                     (inside * (1.0 - falloff) + s * falloff + 0.25).clamp(0.0, 1.2)
                 };
@@ -514,12 +520,17 @@ fn render_particles(
                             continue;
                         }
                         if let Some(ek) = erode {
-                            let shift = u * r * 1.45;
-                            let cut_d = match ek {
+                            match ek {
                                 ErodeKind::Crescent => {
-                                    let cx = fx - ec * (r * 0.45 - shift * 0.6);
-                                    let cy = fy - es * (r * 0.45 - shift * 0.6);
-                                    (cx * cx + cy * cy).sqrt()
+                                    if d > r * (1.0 - u * 0.35) {
+                                        continue;
+                                    }
+                                    let cx = fx - ec * r * 0.88;
+                                    let cy = fy - es * r * 0.88;
+                                    let cut_d = (cx * cx + cy * cy).sqrt();
+                                    if u > 0.25 && cut_d < (u - 0.25) * r * 1.45 {
+                                        continue;
+                                    }
                                 }
                                 ErodeKind::Circle => {
                                     let n = sample_noise(
@@ -530,14 +541,11 @@ fn render_particles(
                                         1,
                                         layer_seed,
                                     );
-                                    d + n * 1.5
+                                    let eff_r = r * (1.0 - u * 0.85);
+                                    if d + (n - 0.5) * r * 0.55 > eff_r {
+                                        continue;
+                                    }
                                 }
-                            };
-                            if matches!(ek, ErodeKind::Crescent) && u > 0.2 && cut_d < shift * 0.9 {
-                                continue;
-                            }
-                            if matches!(ek, ErodeKind::Circle) && cut_d < u * r * 1.35 {
-                                continue;
                             }
                         }
                         let shade = (1.0 - (d / r) * 0.35) * val;
