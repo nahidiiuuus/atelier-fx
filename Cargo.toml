@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/atelier-core",
     "crates/atelier-vfx",
+    "crates/atelier-rig",
     "crates/atelier-studio",
     "crates/atelier-mcp",
     "crates/atelier",
@@ -56,6 +57,7 @@ axum = "0.8.9"
 # Internal crates build from local paths.
 atelier-core = { path = "crates/atelier-core" }
 atelier-vfx = { path = "crates/atelier-vfx" }
+atelier-rig = { path = "crates/atelier-rig" }
 atelier-studio = { path = "crates/atelier-studio" }
 atelier-mcp = { path = "crates/atelier-mcp" }
 

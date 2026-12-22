@@ -111,6 +111,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "atelier-rig"
+version = "0.5.0"
+dependencies = [
+ "atelier-core",
+ "image",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "atelier-studio"
 version = "0.5.0"
 dependencies = [

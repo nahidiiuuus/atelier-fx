@@ -1,0 +1,20 @@
+[package]
+name = "atelier-rig"
+description = "2D hierarchical skeletal rig engine with RotSprite rotation, secondary motion, socket inheritance, and audit checks for Atelier."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[dependencies]
+atelier-core.workspace = true
+image.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
