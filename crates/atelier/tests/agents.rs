@@ -315,7 +315,27 @@ fn connect_and_uninstall_preserve_user_settings_across_json_mcp_clients() {
     );
     assert!(
         machine
+            .path(".cursor/skills/atelier-vfx/SKILL.md")
+            .is_file()
+    );
+    assert!(
+        machine
+            .path(".cursor/skills/atelier-rig/SKILL.md")
+            .is_file()
+    );
+    assert!(
+        machine
             .path(".gemini/skills/atelier-font/SKILL.md")
+            .is_file()
+    );
+    assert!(
+        machine
+            .path(".gemini/skills/atelier-vfx/SKILL.md")
+            .is_file()
+    );
+    assert!(
+        machine
+            .path(".gemini/skills/atelier-rig/SKILL.md")
             .is_file()
     );
 
@@ -342,7 +362,11 @@ fn connect_and_uninstall_preserve_user_settings_across_json_mcp_clients() {
     assert!(!machine.path(".cursor/mcp.json").exists());
     assert!(!machine.path(".codeium/windsurf/mcp_config.json").exists());
     assert!(!machine.path(".cursor/skills/atelier-font").exists());
+    assert!(!machine.path(".cursor/skills/atelier-vfx").exists());
+    assert!(!machine.path(".cursor/skills/atelier-rig").exists());
     assert!(!machine.path(".gemini/skills/atelier-font").exists());
+    assert!(!machine.path(".gemini/skills/atelier-vfx").exists());
+    assert!(!machine.path(".gemini/skills/atelier-rig").exists());
 
     let gemini_final: Value =
         serde_json::from_str(&std::fs::read_to_string(&gemini_cfg).unwrap()).unwrap();

@@ -129,4 +129,30 @@ mod tests {
         assert_eq!(res.audit.metrics.off_palette_pixels, 0);
         assert_eq!(res.audit.metrics.soft_alpha_pixels, 0);
     }
+
+    #[test]
+    fn all_builtin_rig_presets_pass_audit_with_zero_faults() {
+        for name in list_presets() {
+            let spec = preset_spec(name).unwrap();
+            let res = build_rig(&spec).unwrap();
+            assert_eq!(res.audit.metrics.checks_run, 6, "{name}");
+            assert!(res.audit.faults.is_empty(), "{name} faults: {:?}", res.audit.faults);
+            assert!(res.audit.ok, "{name} audit failed");
+            assert_eq!(res.audit.metrics.off_palette_pixels, 0, "{name}");
+            assert_eq!(res.audit.metrics.soft_alpha_pixels, 0, "{name}");
+            assert_eq!(res.audit.metrics.pivot_drift_px, 0, "{name}");
+        }
+
+        let mage = rig_to_document(&preset_spec("storm_mage").unwrap()).unwrap();
+        assert_eq!(mage.meta().w, 36);
+        assert_eq!(mage.meta().h, 36);
+        assert_eq!(mage.meta().frames.len(), 19); // idle(6) + walk(6) + cast(7)
+        for tag in ["idle", "walk", "cast"] {
+            assert!(mage.meta().tags.iter().any(|t| t.name == tag), "missing tag {tag}");
+        }
+        let cast = mage.meta().tags.iter().find(|t| t.name == "cast").unwrap();
+        let game = mage.meta().frames[cast.from + 2].game.as_ref().unwrap();
+        assert!(game.events.contains(&"cast".to_string()));
+        assert!(game.sockets.contains_key("staff_tip"));
+    }
 }

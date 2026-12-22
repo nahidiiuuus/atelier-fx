@@ -19,7 +19,7 @@ pub const SPRITE: Skill = Skill {
     name: "atelier-sprite",
     short: "sprite",
     title: "Atelier Sprite Workflow",
-    description: "Draw a single pixel-art subject — a character, creature, vehicle, prop, item or effect — as a layered, optionally animated atelier document. Use when asked to make a sprite, icon, or any one discrete object, still or animated. Builds it in parts on separate layers, looks at every pass, and fixes the specific thing that is wrong rather than redrawing. Driven through the atelier CLI (`atelier apply` / `atelier call`) or over MCP (`doc_apply`). For backgrounds and full scenes use atelier-scene; for bitmap TrueType fonts use atelier-font; to judge finished art use atelier-review.",
+    description: "Draw a single pixel-art subject — a character, creature, vehicle, prop, item or effect — as a layered, optionally animated atelier document. Use when asked to make a sprite, icon, or any one discrete object, still or animated. Builds it in parts on separate layers, looks at every pass, and fixes the specific thing that is wrong rather than redrawing. Driven through the atelier CLI (`atelier apply` / `atelier call`) or over MCP (`doc_apply`). For backgrounds and full scenes use atelier-scene; for bitmap TrueType fonts use atelier-font; for procedural VFX use atelier-vfx; for 2D skeletal rigs use atelier-rig; to judge finished art use atelier-review.",
     body: include_str!("../skills/sprite.md"),
 };
 
@@ -35,7 +35,7 @@ pub const REVIEW: Skill = Skill {
     name: "atelier-review",
     short: "review",
     title: "Atelier Art Review",
-    description: "Review finished or in-progress pixel art in an Atelier document. Use it to measure a sprite, scene, animation, or document set and propose a localized fix for each finding. It is read-only by default and works through `atelier call` or MCP. Use atelier-sprite, atelier-scene, or atelier-font for creation workflows.",
+    description: "Review finished or in-progress pixel art in an Atelier document. Use it to measure a sprite, scene, animation, or document set and propose a localized fix for each finding. It is read-only by default and works through `atelier call` or MCP. Use atelier-sprite, atelier-scene, atelier-font, atelier-vfx, or atelier-rig for creation workflows.",
     body: include_str!("../skills/review.md"),
 };
 
@@ -47,11 +47,27 @@ pub const FONT: Skill = Skill {
     body: include_str!("../skills/font.md"),
 };
 
+pub const VFX: Skill = Skill {
+    name: "atelier-vfx",
+    short: "vfx",
+    title: "Atelier Procedural VFX Workflow",
+    description: "Build and audit deterministic procedural pixel-art VFX from `.vfx.json` specs or 9 built-in presets (`slash`, `fire_slash`, `explosion`, `campfire`, `lightning`, `portal`, `hit_spark`, `frost_nova`, `arcane_surge`). Covers monotonic ramps, SDF/particle/bolt/trail layers, 22 craft checks (`vfx_audit`), review sheets (`vfx_build` / `atelier vfx build`), emissive strips, and socket attachment (`doc_attach_part` or `atelier.toml`).",
+    body: include_str!("../skills/vfx.md"),
+};
+
+pub const RIG: Skill = Skill {
+    name: "atelier-rig",
+    short: "rig",
+    title: "Atelier 2D Skeletal Rig Workflow",
+    description: "Build and audit consistent multi-clip pixel-art character animations from `.rig.json` specs or built-in presets (`fire_knight`, `storm_mage`). Covers FK bone hierarchies, `RotSprite` rotation, secondary motion, selective outline, ASCII overrides, world-space sockets, 6 consistency checks (`rig_audit`), VFX socket attachment (`doc_attach_part`), and Godot 4 `.tres` export.",
+    body: include_str!("../skills/rig.md"),
+};
+
 /// Every shipped skill.
-pub const ALL: &[&Skill] = &[&SPRITE, &SCENE, &REVIEW, &FONT];
+pub const ALL: &[&Skill] = &[&SPRITE, &SCENE, &REVIEW, &FONT, &VFX, &RIG];
 
 impl Skill {
-    /// Resolve a short selector (`sprite`/`scene`/`review`/`font`) to a skill.
+    /// Resolve a short selector (`sprite`/`scene`/`review`/`font`/`vfx`/`rig`) to a skill.
     pub fn by_short(short: &str) -> Option<&'static Skill> {
         ALL.iter().copied().find(|s| s.short == short)
     }

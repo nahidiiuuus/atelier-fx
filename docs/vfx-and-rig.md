@@ -8,13 +8,13 @@
 ## CLI Usage
 
 ```bash
-# Built-in VFX presets: slash, fire_slash, explosion, campfire, lightning, portal, hit_spark, frost_nova
+# Built-in VFX presets (9): slash, fire_slash, explosion, campfire, lightning, portal, hit_spark, frost_nova, arcane_surge
 atelier vfx presets
 atelier vfx init fire_slash --out fire_slash.vfx.json
 atelier vfx audit fire_slash.vfx.json --strict --json
 atelier vfx build fire_slash.vfx.json --out out/vfx --scale 4 --gif --sheets --godot --strict
 
-# Built-in rig presets: fire_knight
+# Built-in rig presets (2): fire_knight, storm_mage
 atelier rig presets
 atelier rig init fire_knight --out fire_knight.rig.json
 atelier rig audit fire_knight.rig.json --strict --json
@@ -44,6 +44,21 @@ on_event = "hit"
 expand = true
 sync_timeline = true
 ```
+
+See [`showcase/projects/storm-mage/`](../showcase/projects/storm-mage/) for a runnable `storm_mage.rig.json` + `arcane_surge.vfx.json` project that builds straight to GIF, spritesheet, and Godot 4 `.tres`.
+
+## Bundled Agent Skills (6 total)
+
+Install all 6 workflow guides (`atelier-sprite`, `atelier-scene`, `atelier-review`, `atelier-font`, `atelier-vfx`, `atelier-rig`) for Claude Code, Codex, Cursor, and Gemini:
+
+```bash
+atelier skills
+atelier skills show vfx
+atelier skills show rig
+atelier skills install --for all
+```
+
+They are also exposed over MCP Prompts and Resources (`atelier://skills/{skill}`).
 
 ## MCP Tools (35 total)
 

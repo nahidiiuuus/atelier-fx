@@ -1,10 +1,10 @@
 //! MCP Prompts and MCP Resources exposed by [`super::Atelier`].
 //!
 //! Prompts expose the bundled pixel-art skills (`atelier-sprite`,
-//! `atelier-scene`, `atelier-review`, `atelier-font`) as parameterised workflow
-//! templates. Resources expose those same skills as `text/markdown`, plus
-//! read-only live inspection of stored documents (`info`, `recipe`, and
-//! `preview.png`) under `atelier://`.
+//! `atelier-scene`, `atelier-review`, `atelier-font`, `atelier-vfx`,
+//! `atelier-rig`) as parameterised workflow templates. Resources expose those
+//! same skills as `text/markdown`, plus read-only live inspection of stored
+//! documents (`info`, `recipe`, and `preview.png`) under `atelier://`.
 
 use base64::Engine as _;
 use rmcp::ErrorData;
@@ -112,7 +112,7 @@ impl Atelier {
             ResourceTemplate::new("atelier://skills/{skill}", "atelier-skill")
                 .with_title("Atelier Workflow Skill")
                 .with_description(
-                    "Bundled pixel-art workflow guide (`sprite`, `scene`, `review`, or `font`).",
+                    "Bundled pixel-art workflow guide (`sprite`, `scene`, `review`, `font`, `vfx`, or `rig`).",
                 )
                 .with_mime_type("text/markdown"),
             ResourceTemplate::new("atelier://documents/{doc_id}/info", "document-info")

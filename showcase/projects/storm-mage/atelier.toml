@@ -1,0 +1,30 @@
+version = 1
+
+[project]
+output = "dist"
+
+[[assets]]
+name = "storm_mage_cast"
+source = "storm_mage.rig.json"
+export = ["gif", "godot"]
+scale = 4
+
+[[assets.parts]]
+source = "arcane_surge.vfx.json"
+socket = "staff_tip"
+on_event = "cast"
+expand = true
+sync_timeline = true
+
+[[assets]]
+name = "storm_mage_cast_sheet"
+source = "storm_mage.rig.json"
+export = ["spritesheet"]
+scale = 4
+
+[[assets.parts]]
+source = "arcane_surge.vfx.json"
+socket = "staff_tip"
+on_event = "cast"
+expand = true
+sync_timeline = true

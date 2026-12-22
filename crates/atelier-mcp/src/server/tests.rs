@@ -341,7 +341,7 @@ fn the_shipped_skills_name_only_real_tools() {
             );
         }
     }
-    assert_eq!(crate::skills::ALL.len(), 4);
+    assert_eq!(crate::skills::ALL.len(), 6);
 }
 
 #[test]
@@ -1360,7 +1360,7 @@ async fn prompts_and_resources_work_without_creating_an_absent_store() {
     let _ = std::fs::remove_dir_all(&dir);
     let atelier = Atelier::with_studio(studio);
 
-    assert_eq!(atelier.list_prompts_catalog().prompts.len(), 4);
+    assert_eq!(atelier.list_prompts_catalog().prompts.len(), 6);
     assert!(
         atelier
             .get_prompt_catalog(GetPromptRequestParams::new("unknown-prompt"))
@@ -1377,7 +1377,7 @@ async fn prompts_and_resources_work_without_creating_an_absent_store() {
     );
 
     let listed = atelier.list_resources_catalog().await.unwrap();
-    assert_eq!(listed.resources.len(), 5); // 4 skills + atelier://documents
+    assert_eq!(listed.resources.len(), 7); // 6 skills + atelier://documents
     assert!(
         !dir.exists(),
         "resources/list must not create an absent documents dir"

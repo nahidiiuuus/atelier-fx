@@ -11,6 +11,7 @@ pub const PRESET_NAMES: &[&str] = &[
     "portal",
     "hit_spark",
     "frost_nova",
+    "arcane_surge",
 ];
 
 pub fn list_presets() -> &'static [&'static str] {
@@ -27,6 +28,7 @@ pub fn preset_spec(name: &str) -> Result<VfxSpec, String> {
         "portal" => PORTAL_JSON,
         "hit_spark" => HIT_SPARK_JSON,
         "frost_nova" => FROST_NOVA_JSON,
+        "arcane_surge" => ARCANE_SURGE_JSON,
         other => {
             return Err(format!(
                 "unknown VFX preset '{other}'; available: {}",
@@ -687,6 +689,125 @@ const FROST_NOVA_JSON: &str = r##"{
       "life": [6.0, 11.0],
       "stamp": { "kind": "dot", "size": 2.0 },
       "value_over_life": { "keys": [[0.0, 1.0], [0.7, 0.5], [1.0, 0.15]] }
+    }
+  ]
+}"##;
+
+const ARCANE_SURGE_JSON: &str = r##"{
+  "name": "arcane_surge",
+  "type": "magic",
+  "canvas": [56, 56],
+  "anchor": "center",
+  "fps": 30,
+  "loop": false,
+  "seed": 2026,
+  "ramps": {
+    "arcane": {
+      "colors": ["#1d144a", "#4a2791", "#7e4be0", "#42b8f5", "#b8f4ff", "#ffffff"],
+      "kind": "emissive"
+    },
+    "flash": {
+      "colors": ["#42b8f5", "#b8f4ff", "#ffffff"],
+      "kind": "emissive"
+    },
+    "gold": {
+      "colors": ["#b86b1b", "#e69f24", "#f7d046", "#fff8c4"],
+      "kind": "emissive"
+    }
+  },
+  "phases": [
+    { "name": "contrast", "ticks": 1, "fast": true, "events": ["surge_start"] },
+    { "name": "flash", "ticks": 1, "fast": true, "events": ["impact"] },
+    { "name": "surge", "ticks": 5 },
+    { "name": "fade", "ticks": 6 }
+  ],
+  "order": ["rune_ring", "gold_rays", "bolt_a", "bolt_b", "flash_star", "sparks"],
+  "outputs": {
+    "emissive": ["rune_ring", "gold_rays", "bolt_a", "bolt_b", "flash_star", "sparks"]
+  },
+  "layers": [
+    {
+      "id": "pre_ring",
+      "kind": "shape",
+      "during": ["contrast"],
+      "ramp": "arcane",
+      "role": "dark",
+      "value": 0.16,
+      "value_mode": "flat",
+      "shape": { "sdf": "ring", "r": 5.5, "width": 2.4 }
+    },
+    {
+      "id": "flash_star",
+      "kind": "shape",
+      "during": ["flash"],
+      "ramp": "flash",
+      "role": "flash",
+      "value": 1.0,
+      "value_mode": "flat",
+      "shape": { "sdf": "star", "r": 13.0, "points": 8, "inner": 0.45 }
+    },
+    {
+      "id": "rune_ring",
+      "kind": "shape",
+      "during": ["surge", "fade"],
+      "ramp": "arcane",
+      "role": "rim",
+      "value": { "keys": [[0.0, 0.96], [0.45, 0.72], [1.0, 0.22]], "ease": "out" },
+      "value_mode": "radial",
+      "break_up": { "after": 0.48, "noise": "worley", "scale": 7.5, "amount": 1.0, "bias": 0.35, "ease": "in" },
+      "shape": {
+        "sdf": "ring",
+        "r": { "keys": [[0.0, 7.0], [0.5, 17.5], [1.0, 20.5]], "ease": "out" },
+        "width": { "keys": [[0.0, 3.6], [0.45, 2.6], [1.0, 1.2]] }
+      }
+    },
+    {
+      "id": "gold_rays",
+      "kind": "shape",
+      "during": ["surge"],
+      "ramp": "gold",
+      "role": "body",
+      "value": { "keys": [[0.0, 0.98], [0.6, 0.78], [1.0, 0.52]], "ease": "out" },
+      "value_mode": "radial",
+      "shape": {
+        "sdf": "rays",
+        "r": [6.5, 16.0],
+        "points": 6,
+        "width": [2.4, 1.0],
+        "inner": 0.28,
+        "rotate": [0.0, 28.0]
+      }
+    },
+    {
+      "id": "bolt_a",
+      "kind": "bolt",
+      "during": ["surge"],
+      "ramp": "flash",
+      "role": "body",
+      "value": { "keys": [[0.0, 0.92], [0.5, 0.68], [1.0, 0.35]] },
+      "bolt": { "from": [-11.0, -7.0], "to": [11.0, 7.0], "segments": 6, "jitter": 3.5, "branches": 1, "reseed": 2, "thickness": [2.4, 1.2] }
+    },
+    {
+      "id": "bolt_b",
+      "kind": "bolt",
+      "during": ["surge"],
+      "ramp": "arcane",
+      "role": "body",
+      "value": { "keys": [[0.0, 0.88], [0.5, 0.60], [1.0, 0.28]] },
+      "bolt": { "from": [9.0, -10.0], "to": [-9.0, 10.0], "segments": 6, "jitter": 3.5, "branches": 1, "reseed": 2, "thickness": [2.0, 1.0] }
+    },
+    {
+      "id": "sparks",
+      "kind": "particles",
+      "during": ["flash", "surge", "fade"],
+      "ramp": "gold",
+      "role": "spark",
+      "emit": { "mode": "burst", "count": 10, "from": { "area": "ring", "r": 7.0 } },
+      "velocity": { "speed": [1.0, 2.0], "angle": "out", "spread": 22.0 },
+      "drag": 0.14,
+      "life": [3.0, 6.0],
+      "stamp": { "kind": "streak", "size": 2.5 },
+      "value_over_life": { "keys": [[0.0, 1.0], [0.7, 0.55], [1.0, 0.15]] }
     }
   ]
 }"##;
