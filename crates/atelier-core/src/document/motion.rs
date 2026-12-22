@@ -403,6 +403,133 @@ impl Document {
         *self.cel_canvas(layer, frame)? = out;
         Ok(())
     }
+}
+
+/// Rotate and scale a standalone RGBA sprite around `pivot` using deterministic
+/// 8× EPX `RotSprite` upsampling and Q16.16 fixed-point inverse mapping.
+/// Returns `(rotated_image, top_left_x_rel_to_pivot, top_left_y_rel_to_pivot)`.
+pub fn rotsprite_image(
+    src: &RgbaImage,
+    angle_deg: f64,
+    scale_x: f64,
+    scale_y: f64,
+    pivot: [f64; 2],
+) -> Result<(RgbaImage, i32, i32), String> {
+    let sx_q16 = quantize_q16(scale_x);
+    let sy_q16 = quantize_q16(scale_y);
+    if sx_q16 <= 0 || sy_q16 <= 0 {
+        return Err("rotsprite_image scale_x and scale_y must be positive".into());
+    }
+    let sx_q16 = sx_q16.clamp(FP_ONE / 16, FP_ONE * 16);
+    let sy_q16 = sy_q16.clamp(FP_ONE / 16, FP_ONE * 16);
+    let (sw, sh) = (src.width() as i32, src.height() as i32);
+    if sw == 0 || sh == 0 {
+        return Ok((RgbaImage::new(1, 1), 0, 0));
+    }
+
+    // Pad by 1px transparent border so EPX smooths outer edges cleanly.
+    let mut patch = RgbaImage::from_pixel((sw + 2) as u32, (sh + 2) as u32, Rgba([0, 0, 0, 0]));
+    for y in 0..sh {
+        for x in 0..sw {
+            patch.put_pixel((x + 1) as u32, (y + 1) as u32, *src.get_pixel(x as u32, y as u32));
+        }
+    }
+    let epx_factor: i64 =
+        if u64::from(patch.width()) * u64::from(patch.height()) * 64 <= raster::MAX_OUTPUT_PIXELS {
+            8
+        } else if u64::from(patch.width()) * u64::from(patch.height()) * 4 <= raster::MAX_OUTPUT_PIXELS {
+            2
+        } else {
+            1
+        };
+    let hi_patch = if epx_factor == 8 {
+        let x2 = raster::upscale_epx(&patch);
+        let x4 = raster::upscale_epx(&x2);
+        raster::upscale_epx(&x4)
+    } else if epx_factor == 2 {
+        raster::upscale_epx(&patch)
+    } else {
+        patch
+    };
+
+    let pivot_x_q16 = quantize_q16(pivot[0]) + FP_HALF;
+    let pivot_y_q16 = quantize_q16(pivot[1]) + FP_HALF;
+    let angle_mdeg = (angle_deg * 1000.0).round() as i64;
+    let cos_q16 = cos_mdeg_q16(angle_mdeg);
+    let sin_q16 = sin_mdeg_q16(angle_mdeg);
+
+    // Corners relative to pivot in Q16.16.
+    let corners = [
+        (-pivot_x_q16, -pivot_y_q16),
+        (i64::from(sw) * FP_ONE - pivot_x_q16, -pivot_y_q16),
+        (-pivot_x_q16, i64::from(sh) * FP_ONE - pivot_y_q16),
+        (
+            i64::from(sw) * FP_ONE - pivot_x_q16,
+            i64::from(sh) * FP_ONE - pivot_y_q16,
+        ),
+    ];
+    let mut min_x = i32::MAX;
+    let mut min_y = i32::MAX;
+    let mut max_x = i32::MIN;
+    let mut max_y = i32::MIN;
+    for (cx, cy) in corners {
+        let rx = (cx * sx_q16) / FP_ONE;
+        let ry = (cy * sy_q16) / FP_ONE;
+        let tx = (rx * cos_q16 - ry * sin_q16) / FP_ONE;
+        let ty = (rx * sin_q16 + ry * cos_q16) / FP_ONE;
+        let px = (tx >> 16) as i32;
+        let py = (ty >> 16) as i32;
+        min_x = min_x.min(px - 2);
+        min_y = min_y.min(py - 2);
+        max_x = max_x.max(px + 2);
+        max_y = max_y.max(py + 2);
+    }
+    let out_w = (max_x - min_x + 1).max(1) as u32;
+    let out_h = (max_y - min_y + 1).max(1) as u32;
+    let mut out = RgbaImage::from_pixel(out_w, out_h, Rgba([0, 0, 0, 0]));
+    let hi_w = i64::from(hi_patch.width());
+    let hi_h = i64::from(hi_patch.height());
+    let mut trim_min_x = out_w as i32;
+    let mut trim_min_y = out_h as i32;
+    let mut trim_max_x = -1i32;
+    let mut trim_max_y = -1i32;
+
+    for dy_i in 0..out_h as i32 {
+        let vy = i64::from(min_y + dy_i) * FP_ONE + FP_HALF;
+        for dx_i in 0..out_w as i32 {
+            let vx = i64::from(min_x + dx_i) * FP_ONE + FP_HALF;
+            let unrot_x = (vx * cos_q16 + vy * sin_q16) / FP_ONE;
+            let unrot_y = (-vx * sin_q16 + vy * cos_q16) / FP_ONE;
+            // +1 pixel accounts for the transparent EPX border pad.
+            let src_x_q16 = pivot_x_q16 + (unrot_x * FP_ONE) / sx_q16 + FP_ONE;
+            let src_y_q16 = pivot_y_q16 + (unrot_y * FP_ONE) / sy_q16 + FP_ONE;
+            if src_x_q16 < 0 || src_y_q16 < 0 {
+                continue;
+            }
+            let hx = (src_x_q16 * epx_factor) >> 16;
+            let hy = (src_y_q16 * epx_factor) >> 16;
+            if hx >= 0 && hy >= 0 && hx < hi_w && hy < hi_h {
+                let px = *hi_patch.get_pixel(hx as u32, hy as u32);
+                if px.0[3] > 0 {
+                    out.put_pixel(dx_i as u32, dy_i as u32, px);
+                    trim_min_x = trim_min_x.min(dx_i);
+                    trim_min_y = trim_min_y.min(dy_i);
+                    trim_max_x = trim_max_x.max(dx_i);
+                    trim_max_y = trim_max_y.max(dy_i);
+                }
+            }
+        }
+    }
+    if trim_max_x < trim_min_x {
+        return Ok((RgbaImage::new(1, 1), 0, 0));
+    }
+    let tw = (trim_max_x - trim_min_x + 1) as u32;
+    let th = (trim_max_y - trim_min_y + 1) as u32;
+    let cropped = image::imageops::crop_imm(&out, trim_min_x as u32, trim_min_y as u32, tw, th).to_image();
+    Ok((cropped, min_x + trim_min_x, min_y + trim_min_y))
+}
+
+impl Document {
 
     /// Deterministic, loop-periodic, 1-bit-GIF-safe particle & flame emitter.
     ///

@@ -29,7 +29,7 @@ mod export;
 mod font;
 mod fx;
 mod game;
-pub use game::FrameGame;
+pub use game::{AttachOptions, FrameGame};
 mod import;
 mod motion;
 mod operation;
@@ -49,7 +49,7 @@ pub use font::{
 };
 pub use fx::{DitherAxis, DitherPattern};
 pub use import::{ImportOptions, Imported, MAX_IMPORT_BYTES};
-pub use motion::{ParticleParams, RotSpriteParams, VerletParams, eval_motion_curve};
+pub use motion::{ParticleParams, RotSpriteParams, VerletParams, eval_motion_curve, rotsprite_image};
 pub use operation::{
     OpSide, color_array, color_or_index, draw_ops, fx_ops, operation_schema, validate_op,
 };
@@ -1331,6 +1331,18 @@ impl Document {
         self.cels.insert((layer, frame), (x, y, img));
         self.mark_dirty(layer, frame);
         Ok(())
+    }
+
+    /// Public sibling of [`Self::set_cel`] for workspace crates (e.g. VFX and rig builders).
+    pub fn set_cel_image(
+        &mut self,
+        layer: usize,
+        frame: usize,
+        x: i32,
+        y: i32,
+        img: RgbaImage,
+    ) -> Result<(), String> {
+        self.set_cel(layer, frame, x, y, img)
     }
 
     /// Remove the cel at (layer, frame), if any.

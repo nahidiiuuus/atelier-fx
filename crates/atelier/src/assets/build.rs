@@ -69,6 +69,14 @@ struct Part {
     offset: [i32; 2],
     socket: Option<String>,
     tag: Option<String>,
+    #[serde(default)]
+    expand: bool,
+    #[serde(default)]
+    start_frame: Option<usize>,
+    #[serde(default)]
+    on_event: Option<String>,
+    #[serde(default)]
+    sync_timeline: bool,
 }
 
 struct Sources {
@@ -279,11 +287,18 @@ impl Asset {
                 let rendered_part = Render::new(&part.source, source)
                     .await
                     .map_err(|e| format!("{}: {e}", part.source.display()))?;
-                doc.attach_part(
+                doc.attach_part_ex(
                     &rendered_part.document()?,
                     part.tag.as_deref(),
                     part.socket.as_deref(),
                     part.offset,
+                    atelier_core::document::AttachOptions {
+                        expand_canvas: part.expand,
+                        start_frame: part.start_frame,
+                        on_event: part.on_event.clone(),
+                        sync_timeline: part.sync_timeline,
+                        ..Default::default()
+                    },
                 )
                 .map_err(|e| format!("{}: {e}", part.source.display()))?;
             }
