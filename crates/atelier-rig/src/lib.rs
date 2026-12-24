@@ -155,4 +155,25 @@ mod tests {
         assert!(game.events.contains(&"cast".to_string()));
         assert!(game.sockets.contains_key("staff_tip"));
     }
+
+    #[test]
+    fn one_shot_clip_does_not_loop_in_godot_export() {
+        // storm_mage: idle and walk loop, cast does not.
+        let doc = rig_to_document(&preset_spec("storm_mage").unwrap()).unwrap();
+        let dir = std::env::temp_dir().join(format!("atelier-rig-loop-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        doc.export_sheet_godot_with_color_mode(&dir.join("mage.png"), 1, Default::default())
+            .unwrap();
+        let tres = std::fs::read_to_string(dir.join("mage.tres")).unwrap();
+        for (name, looping) in [
+            ("default", true),
+            ("idle", true),
+            ("walk", true),
+            ("cast", false),
+        ] {
+            let line = format!("\"loop\": {looping},\n\"name\": &\"{name}\"");
+            assert!(tres.contains(&line), "{name} should have loop={looping}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

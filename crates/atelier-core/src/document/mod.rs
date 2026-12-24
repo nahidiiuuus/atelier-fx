@@ -175,6 +175,21 @@ pub struct TagMeta {
     pub from: usize,
     pub to: usize,
     pub direction: TagDirection,
+    /// Whether playback repeats. Omitted on disk when true.
+    #[serde(
+        rename = "loop",
+        default = "tag_loops_by_default",
+        skip_serializing_if = "is_true"
+    )]
+    pub looping: bool,
+}
+
+fn tag_loops_by_default() -> bool {
+    true
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -629,9 +644,7 @@ fn structure_value(meta: &DocMeta, mut cel_keys: Vec<(usize, usize)>) -> Value {
         "frames": meta.frames.iter().enumerate().map(|(index, frame)| {
             let mut value=json!(frame); value["index"]=json!(index); value
         }).collect::<Vec<_>>(),
-        "tags": meta.tags.iter().map(|tag| json!({
-            "name": tag.name, "from": tag.from, "to": tag.to, "direction": tag.direction
-        })).collect::<Vec<_>>(),
+        "tags": meta.tags,
         "cels": cels,
         "palette": meta.palette,
         "palette_len": meta.palette.len(),
@@ -1290,6 +1303,18 @@ impl Document {
         to: usize,
         direction: TagDirection,
     ) -> Result<(), String> {
+        self.add_tag_with_loop(name, from, to, direction, true)
+    }
+
+    /// [`Self::add_tag`] with an explicit playback loop flag.
+    pub fn add_tag_with_loop(
+        &mut self,
+        name: &str,
+        from: usize,
+        to: usize,
+        direction: TagDirection,
+        looping: bool,
+    ) -> Result<(), String> {
         if from > to || to >= self.meta.frames.len() {
             return Err(format!(
                 "tag range {}..{} out of bounds (frames={})",
@@ -1303,6 +1328,7 @@ impl Document {
             from,
             to,
             direction,
+            looping,
         });
         Ok(())
     }

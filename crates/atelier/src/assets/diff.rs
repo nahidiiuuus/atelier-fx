@@ -84,8 +84,9 @@ fn label(v: &Value) -> String {
     if v.is_null() {
         return "absent".into();
     }
+    let once = if v["loop"] == false { ", once" } else { "" };
     format!(
-        "{}..{} {} ({} ms)",
+        "{}..{} {} ({} ms{once})",
         v["from"],
         v["to"],
         v["direction"].as_str().unwrap_or_default(),
@@ -115,10 +116,11 @@ fn clips(meta: &DocMeta) -> BTreeMap<(&str, usize), Value> {
         if tag.direction == TagDirection::Pingpong && tag.to > tag.from + 1 {
             ms += times[tag.to] - times[tag.from + 1];
         }
-        result.insert(
-            (tag.name.as_str(), *n),
-            json!({"from":tag.from,"to":tag.to,"direction":tag.direction,"loop_ms":ms}),
-        );
+        let mut clip = json!({"from":tag.from,"to":tag.to,"direction":tag.direction,"loop_ms":ms});
+        if !tag.looping {
+            clip["loop"] = json!(false);
+        }
+        result.insert((tag.name.as_str(), *n), clip);
         *n += 1;
     }
     result

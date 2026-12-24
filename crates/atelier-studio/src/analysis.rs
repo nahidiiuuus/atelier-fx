@@ -1891,7 +1891,7 @@ mod tests {
         assert!(seam["seam_score"].as_f64().unwrap() > 0.0);
         assert_eq!(seam["frames"], json!([2, 0]));
         // pingpong tag → no seam (score 0 + note)
-        s.doc_add_tag(id, "pp", 0, 2, TagDirection::Pingpong)
+        s.doc_add_tag(id, "pp", 0, 2, TagDirection::Pingpong, true)
             .unwrap();
         let pp = s
             .doc_anim_audit(id, Some("pp"), None, AnimAuditMode::Seam, None)

@@ -598,7 +598,9 @@ fn parse_tags_2018(
         let from_raw = usize::from(read_u16_le(payload, off)?);
         let to_raw = usize::from(read_u16_le(payload, off + 2)?);
         let dir_byte = payload[off + 4];
-        if dir_byte > 2 || read_u16_le(payload, off + 5)? != 0 {
+        let repeat = read_u16_le(payload, off + 5)?;
+        // A single forward or reverse pass is exact: a non-looping tag.
+        if dir_byte > 2 || repeat > 1 || (repeat == 1 && dir_byte == 2) {
             warnings.insert("Reverse ping-pong and finite repeat counts are approximated.");
         }
         let (raw_name, next) = read_ase_string(payload, off + 17)?;
@@ -622,6 +624,7 @@ fn parse_tags_2018(
             from,
             to,
             direction,
+            looping: repeat != 1,
         });
     }
     Ok(())

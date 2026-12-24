@@ -767,6 +767,7 @@ fn persisted_metadata_cardinality_and_name_limits_are_explicit() {
         from: 0,
         to: 0,
         direction: TagDirection::Forward,
+        looping: true,
     });
     assert!(metadata.validate().unwrap_err().contains("tag name"));
 
@@ -789,6 +790,7 @@ fn persisted_metadata_cardinality_and_name_limits_are_explicit() {
             from: 0,
             to: 0,
             direction: TagDirection::Forward,
+            looping: true,
         };
         MAX_DOCUMENT_TAGS + 1
     ];
@@ -3049,4 +3051,33 @@ fn game_data_moves_and_rescales_with_frames() {
     assert_eq!(scaled.pivot, Some([2, 3]));
     assert_eq!(scaled.boxes["body"], [-1, 0, 1, 4]);
     assert_eq!(scaled.events, ["step"]);
+}
+
+#[test]
+fn tag_loop_flag_defaults_to_true_and_survives_edits_and_aseprite() {
+    // A tag saved before the flag existed loops, and serializes as it did.
+    let old = json!({"name":"walk","from":0,"to":1,"direction":"forward"});
+    let tag: TagMeta = serde_json::from_value(old.clone()).unwrap();
+    assert!(tag.looping);
+    assert_eq!(serde_json::to_value(&tag).unwrap(), old);
+
+    let mut doc = Document::new("hero", 8, 8);
+    doc.add_frames(80, None, 2).unwrap();
+    doc.add_tag("idle", 0, 0, TagDirection::Forward).unwrap();
+    doc.add_tag_with_loop("die", 1, 2, TagDirection::Forward, false)
+        .unwrap();
+    doc.frame_ops(FrameAction::Insert, 0, None, None).unwrap();
+    doc.frame_ops(FrameAction::Move, 0, Some(3), None).unwrap();
+    let flags = |d: &Document| -> Vec<bool> { d.meta().tags.iter().map(|t| t.looping).collect() };
+    assert_eq!(flags(&doc), [true, false]);
+
+    let dir = std::env::temp_dir().join(format!("atelier-tag-loop-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("hero.aseprite");
+    doc.export_aseprite(&path).unwrap();
+    let back = super::import::Imported::aseprite("hero", &std::fs::read(&path).unwrap())
+        .unwrap()
+        .document;
+    assert_eq!(flags(&back), [true, false]);
+    std::fs::remove_dir_all(dir).unwrap();
 }

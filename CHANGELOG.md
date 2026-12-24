@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Godot `SpriteFrames` exports and atlas imports no longer loop clips whose rig or VFX spec says `"loop": false`. Tags keep the flag, and `doc_add_tag` accepts an optional `loop`.
+
 ## [0.5.0] - 2026-12-17
 
 Build game assets from source and review changes before they reach your game. To try the [Godot starter](docs/assets.md#build-a-game-atlas-with-one-command), run `atelier init --template godot` in an empty folder, then `atelier build`. Open `generated/coin.tres` in Godot or inspect the packed atlas in `generated/items.json`.

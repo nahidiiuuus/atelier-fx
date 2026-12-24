@@ -182,7 +182,9 @@ impl MemorySession {
                 let from = req_usize(a, "from")?;
                 let to = req_usize(a, "to")?;
                 let direction: TagDirection = opt_deser(a, "direction")?.unwrap_or_default();
-                self.doc.add_tag(name, from, to, direction)?;
+                let looping = opt_deser(a, "loop")?.unwrap_or(true);
+                self.doc
+                    .add_tag_with_loop(name, from, to, direction, looping)?;
             }
             ToolName::DocDraw => {
                 let op = req_str(a, "op")?;

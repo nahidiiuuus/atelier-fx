@@ -100,6 +100,12 @@ struct ManifestTag {
     to: usize,
     #[serde(default)]
     direction: TagDirection,
+    #[serde(default = "default_loop", rename = "loop")]
+    looping: bool,
+}
+
+fn default_loop() -> bool {
+    true
 }
 
 fn default_opacity() -> u8 {
@@ -136,10 +142,10 @@ pub fn decompile_layered_manifest(
         layer_specs.push((layer.name, layer.opacity, layer.blend, layer.visible));
         layer_cels.push(cels);
     }
-    let tags: Vec<(String, usize, usize, TagDirection)> = manifest
+    let tags: Vec<(String, usize, usize, TagDirection, bool)> = manifest
         .tags
         .into_iter()
-        .map(|t| (t.name, t.from, t.to, t.direction))
+        .map(|t| (t.name, t.from, t.to, t.direction, t.looping))
         .collect();
     let entries = decompile_layered_frames(
         &manifest.name,
@@ -239,10 +245,10 @@ pub fn decompile_document(doc: &Document) -> Result<Vec<JournalEntry>, String> {
         layer_cels.push(f_imgs);
     }
     let durations: Vec<u32> = meta.frames.iter().map(|f| f.duration_ms).collect();
-    let tags: Vec<(String, usize, usize, TagDirection)> = meta
+    let tags: Vec<(String, usize, usize, TagDirection, bool)> = meta
         .tags
         .iter()
-        .map(|t| (t.name.clone(), t.from, t.to, t.direction))
+        .map(|t| (t.name.clone(), t.from, t.to, t.direction, t.looping))
         .collect();
     let mut entries = decompile_layered_frames(
         &meta.name,
@@ -274,7 +280,7 @@ pub fn decompile_layered_frames(
     layers: &[(String, u8, String, bool)],
     layer_cels: &[Vec<RgbaImage>],
     durations_ms: &[u32],
-    tags: &[(String, usize, usize, TagDirection)],
+    tags: &[(String, usize, usize, TagDirection, bool)],
 ) -> Result<Vec<JournalEntry>, String> {
     if layers.is_empty() || layer_cels.len() != layers.len() {
         return Err(
@@ -421,7 +427,7 @@ pub fn decompile_layered_frames(
     }
 
     // 6. Animation tags.
-    for (tname, from, to, dir) in tags {
+    for (tname, from, to, dir, looping) in tags {
         let mut obj = json!({
             "doc_id": doc_id,
             "name": tname,
@@ -430,6 +436,9 @@ pub fn decompile_layered_frames(
         });
         if *dir != TagDirection::Forward {
             obj["direction"] = json!(dir.as_str());
+        }
+        if !looping {
+            obj["loop"] = json!(false);
         }
         entries.push(mk_entry(ToolName::DocAddTag, obj));
     }
@@ -1053,5 +1062,18 @@ fx L0 F4 shift dx=1 dy=0
                 sample.repaired_reward
             );
         }
+    }
+
+    #[test]
+    fn decompiled_recipe_keeps_the_tag_loop_flag() {
+        let doc = MemorySession::execute_program("new 8 8 die\ntag 0..0 die loop=false\n")
+            .unwrap()
+            .into_document();
+        assert!(!doc.meta().tags[0].looping);
+        let dsl = decompile_document_to_dsl(&doc, false).unwrap();
+        let rebuilt = MemorySession::execute_program(&dsl)
+            .unwrap()
+            .into_document();
+        assert!(!rebuilt.meta().tags[0].looping, "{dsl}");
     }
 }

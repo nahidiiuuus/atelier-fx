@@ -1,7 +1,7 @@
 //! Part rasterizer, RotSprite compositor, selective outline pass, and
 //! conversion to `atelier_core::Document`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use atelier_core::document::{Document, FrameGame, TagDirection, rotsprite_image};
 use image::{Rgba, RgbaImage};
@@ -23,6 +23,8 @@ pub struct RenderedRig {
     pub boxes: Vec<BTreeMap<String, [i32; 4]>>,
     pub events: Vec<Vec<String>>,
     pub tags: Vec<(String, usize, usize)>,
+    /// Names of the tags whose animation does not loop.
+    pub one_shot: BTreeSet<String>,
 }
 
 impl RenderedRig {
@@ -55,7 +57,8 @@ impl RenderedRig {
 
         for (name, from, to) in &self.tags {
             if *from <= *to && *to < self.frames.len() {
-                doc.add_tag(name, *from, *to, TagDirection::Forward)?;
+                let looping = !self.one_shot.contains(name);
+                doc.add_tag_with_loop(name, *from, *to, TagDirection::Forward, looping)?;
             }
         }
         Ok(doc)
@@ -129,6 +132,7 @@ pub fn render_rig(spec: &RigSpec) -> Result<RenderedRig, String> {
     let mut boxes = Vec::new();
     let mut events = Vec::new();
     let mut tags = Vec::new();
+    let mut one_shot = BTreeSet::new();
 
     for (aname, anim) in &spec.animations {
         let solved = solve_animation(spec, aname)?;
@@ -199,6 +203,9 @@ pub fn render_rig(spec: &RigSpec) -> Result<RenderedRig, String> {
 
         if !solved.is_empty() {
             tags.push((aname.clone(), start_idx, frames.len() - 1));
+            if !anim.loop_anim {
+                one_shot.insert(aname.clone());
+            }
         }
     }
 
@@ -214,6 +221,7 @@ pub fn render_rig(spec: &RigSpec) -> Result<RenderedRig, String> {
         boxes,
         events,
         tags,
+        one_shot,
     })
 }
 

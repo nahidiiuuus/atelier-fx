@@ -149,15 +149,9 @@ impl Document {
                 value
             })
             .collect();
-        let tags: Vec<Value> = self
-            .meta
-            .tags
-            .iter()
-            .map(|t| json!({"name": t.name, "from": t.from, "to": t.to, "direction": t.direction}))
-            .collect();
         let meta = json!({
             "path": out.to_string_lossy(), "frame_w": fw, "frame_h": fh,
-            "count": n, "frames": frames, "tags": tags, "palette": self.meta.palette,
+            "count": n, "frames": frames, "tags": self.meta.tags, "palette": self.meta.palette,
             "color_mode": color_mode, "format": color_mode.pixel_format(),
         });
         publish_sheet(&sheet, out, color_mode, &meta)?;
@@ -197,12 +191,6 @@ impl Document {
             }
             frames.insert(format!("{stem} {i}"), value);
         }
-        let frame_tags: Vec<Value> = self
-            .meta
-            .tags
-            .iter()
-            .map(|t| json!({"name": t.name, "from": t.from, "to": t.to, "direction": t.direction}))
-            .collect();
         let meta = json!({
             "frames": frames,
             "meta": {
@@ -212,7 +200,7 @@ impl Document {
                 "format": color_mode.pixel_format(),
                 "size": {"w": sheet.width(), "h": sheet.height()},
                 "scale": "1",
-                "frameTags": frame_tags,
+                "frameTags": self.meta.tags,
             },
         });
         publish_sheet(&sheet, out, color_mode, &meta)?;
@@ -416,6 +404,9 @@ impl Document {
             }
             anim_specs.push((tag.name.clone(), self.play_sequence(Some(&tag.name))?));
         }
+        // The whole-timeline "default" keeps looping unless every tag is one-shot.
+        let default_loops =
+            self.meta.tags.is_empty() || self.meta.tags.iter().any(|tag| tag.looping);
         if !has_default {
             anim_specs.insert(0, ("default".to_owned(), (0..n).collect()));
         }
@@ -441,8 +432,14 @@ impl Document {
                     "{{\n\"duration\": {rel_dur:.2},\n\"texture\": SubResource(\"AtlasTexture_{frame_idx}\")\n}}"
                 ));
             }
+            let looping = self
+                .meta
+                .tags
+                .iter()
+                .find(|tag| tag.name == *aname)
+                .map_or(default_loops, |tag| tag.looping);
             tres.push_str(&format!(
-                "],\n\"loop\": true,\n\"name\": &\"{}\",\n\"speed\": {fps:.2}\n}}",
+                "],\n\"loop\": {looping},\n\"name\": &\"{}\",\n\"speed\": {fps:.2}\n}}",
                 escape_gd_str(aname)
             ));
         }
@@ -560,7 +557,8 @@ impl Document {
                         tc.extend_from_slice(&from.to_le_bytes());
                         tc.extend_from_slice(&to.to_le_bytes());
                         tc.push(dir);
-                        tc.extend_from_slice(&0u16.to_le_bytes()); // repeat = infinite
+                        let repeat = u16::from(!tag.looping); // 0 = infinite, 1 = once
+                        tc.extend_from_slice(&repeat.to_le_bytes());
                         tc.extend_from_slice(&[0u8; 6]); // reserved
                         tc.extend_from_slice(&[0x64, 0x95, 0xED]); // tag badge RGB
                         tc.push(0); // extra byte

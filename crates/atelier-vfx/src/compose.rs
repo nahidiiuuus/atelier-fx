@@ -73,7 +73,7 @@ impl RenderedVfx {
 
         for (name, from, to) in &self.phase_tags {
             if *from <= *to && *to < self.frames_rgba.len() {
-                doc.add_tag(name, *from, *to, TagDirection::Forward)?;
+                doc.add_tag_with_loop(name, *from, *to, TagDirection::Forward, self.loop_anim)?;
             }
         }
         Ok(doc)

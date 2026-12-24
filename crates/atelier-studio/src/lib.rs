@@ -583,9 +583,10 @@ impl Studio {
         from: usize,
         to: usize,
         direction: TagDirection,
+        looping: bool,
     ) -> Result<Value, String> {
         let (dir, mut doc) = self.open(id)?;
-        doc.add_tag(name, from, to, direction)?;
+        doc.add_tag_with_loop(name, from, to, direction, looping)?;
         doc.save(&dir)?;
         Ok(json!({
             "ok": true,

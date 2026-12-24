@@ -109,6 +109,7 @@ impl Atelier {
             p.from,
             p.to,
             p.direction.unwrap_or_default(),
+            p.looping.unwrap_or(true),
         ))
     }
 

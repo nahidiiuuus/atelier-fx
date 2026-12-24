@@ -82,6 +82,8 @@ func read(index: String) -> SpriteFrames:
 		for tag in tags:
 			if not tag is Dictionary or not tag.get("name") is String or tag.get("direction") not in ["forward","reverse","pingpong"]:
 				return fail("Invalid tag for " + key)
+			if not tag.get("loop", true) is bool:
+				return fail("Invalid tag loop flag for " + key)
 			if not integer(tag.get("from"), 0, frames.size()-1) or not integer(tag.get("to"), int(tag.from), frames.size()-1):
 				return fail("Invalid tag range for " + key)
 			var animation: String = key if tag.name.is_empty() else key + "__" + tag.name
@@ -93,7 +95,7 @@ func read(index: String) -> SpriteFrames:
 			elif tag.direction == "pingpong":
 				order.append_array(range(int(tag.to)-1, int(tag.from), -1))
 			result.add_animation(animation)
-			result.set_animation_loop(animation, true)
+			result.set_animation_loop(animation, tag.get("loop", true))
 			result.set_animation_speed(animation, 1000)
 			for i in order:
 				result.add_frame(animation, frames[i], sprite.frames[i].duration_ms)

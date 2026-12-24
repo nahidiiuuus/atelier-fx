@@ -180,6 +180,8 @@ pub(crate) struct DocAddTag {
     pub(crate) from: usize,
     pub(crate) to: usize,
     pub(crate) direction: Option<TagDirection>,
+    #[serde(rename = "loop")]
+    pub(crate) looping: Option<bool>,
 }
 
 // --- drawing params --------------------------------------------------------
